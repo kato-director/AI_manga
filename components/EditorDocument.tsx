@@ -13,48 +13,6 @@ const EditorDocument: React.FC<EditorDocumentProps> = ({ scenes, characters, onC
     window.print();
   };
 
-  const downloadMarkdown = () => {
-    let mdContent = `# Editor's Cue Sheet - ${new Date().toLocaleDateString()}\n\n`;
-    mdContent += `**Project:** MangaFlow AI Production\n`;
-    mdContent += `**Total Panels:** ${scenes.length}\n\n`;
-    mdContent += `---\n\n`;
-
-    scenes.forEach((scene) => {
-      mdContent += `## Panel ${scene.id.toString().padStart(3, '0')}: ${scene.title}\n\n`;
-      mdContent += `### [Script Context]\n${scene.description}\n\n`;
-      if (scene.dialogue) {
-        mdContent += `### [Dialogue]\n> 「${scene.dialogue}」\n\n`;
-      }
-      if (scene.directorNote) {
-        mdContent += `### [Director's Note]\n*${scene.directorNote}*\n\n`;
-      }
-      
-      const cast = scene.charactersInScene.map(cName => {
-        const char = characters.find(c => c.name === cName);
-        const outfitId = scene.characterOutfitMapping?.[cName];
-        const outfit = char?.outfits.find(o => o.id === outfitId) || char?.outfits[0];
-        return `${cName} (${outfit?.name || 'Default'})`;
-      }).join(', ');
-      
-      mdContent += `**Cast:** ${cast || 'None'}\n\n`;
-
-      if (scene.imageUrl) {
-        mdContent += `![Panel ${scene.id}](${scene.imageUrl})\n\n`;
-      }
-      mdContent += `---\n\n`;
-    });
-
-    const blob = new Blob([mdContent], { type: 'text/markdown' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `Manga_Script_Draft_${new Date().toISOString().split('T')[0]}.md`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
-
   const downloadProjectJSON = () => {
     const projectData = {
       version: "1.1",
@@ -67,6 +25,40 @@ const EditorDocument: React.FC<EditorDocumentProps> = ({ scenes, characters, onC
     const link = document.createElement('a');
     link.href = url;
     link.download = `Manga_Project_Data_${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  /** セリフ文字列を「」区切りで改行する（名前「セリフ」名前「セリフ」→ 1行1セリフ） */
+  const formatDialogueWithNewlines = (dialogue: string): string => {
+    if (!dialogue?.trim()) return '';
+    return dialogue
+      .replace(/」\s+/g, '」\n')
+      .trim();
+  };
+
+  const downloadPanelsDialogueJSON = () => {
+    const escapeForJsonString = (s: string) => s.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    const parts: string[] = ['[\n'];
+    scenes.forEach((scene, i) => {
+      const dialogue = formatDialogueWithNewlines(scene.dialogue ?? '');
+      const escaped = escapeForJsonString(dialogue);
+      const dialogueLines = escaped.split('\n');
+      parts.push('  {\n');
+      parts.push(`    "panel": ${scene.id},\n`);
+      parts.push('    "dialogue": "');
+      parts.push(dialogueLines.join('\n'));
+      parts.push('"\n  }');
+      parts.push(i < scenes.length - 1 ? ',\n' : '\n');
+    });
+    parts.push(']');
+    const blob = new Blob([parts.join('')], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `Panels_Dialogue_${new Date().toISOString().split('T')[0]}.json`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -89,13 +81,12 @@ const EditorDocument: React.FC<EditorDocumentProps> = ({ scenes, characters, onC
         
         <div className="flex items-center gap-3">
           <button 
-            onClick={downloadMarkdown}
+            onClick={downloadPanelsDialogueJSON}
             className="bg-white border border-black/10 text-black px-6 py-2.5 rounded-full text-[9px] font-black uppercase tracking-widest shadow-sm hover:bg-gray-50 transition-all flex items-center gap-2"
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
-            Markdownを保存
+            パネル・セリフJSON
           </button>
-          
           <button 
             onClick={downloadProjectJSON}
             className="bg-white border border-black/10 text-black px-6 py-2.5 rounded-full text-[9px] font-black uppercase tracking-widest shadow-sm hover:bg-gray-50 transition-all flex items-center gap-2"

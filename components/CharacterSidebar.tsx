@@ -214,11 +214,11 @@ const CharacterSidebar: React.FC<CharacterSidebarProps> = ({
                     </div>
                     <div className="grid grid-cols-4 gap-1.5 aspect-[1.6/1]">
                        <div className="col-span-3 h-full relative group/sheet">
-                         <img src={char.imageUrl} alt={char.name} className="w-full h-full object-cover grayscale contrast-[1.1] brightness-[1.05]" />
+                         <img src={char.imageUrl} alt={char.name} className="w-full h-full object-cover contrast-[1.1] brightness-[1.05]" />
                          <div className="absolute inset-0 border border-black/20 pointer-events-none"></div>
                        </div>
                        <div className="bg-gray-100/50 flex items-center justify-center border border-black/10 overflow-hidden relative">
-                          <img src={char.imageUrl} alt="Face" className="w-full h-full object-cover scale-[2.5] grayscale contrast-[1.2] translate-y-[-10%]" />
+                          <img src={char.imageUrl} alt="Face" className="w-full h-full object-cover scale-[2.5] contrast-[1.2] translate-y-[-10%]" />
                           <div className="absolute inset-0 bg-black/5"></div>
                        </div>
                     </div>

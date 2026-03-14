@@ -71,22 +71,32 @@ const SceneItem: React.FC<SceneItemProps> = ({ scene, characters, onGenerate, on
                 src={scene.imageUrl} 
                 className="w-full h-full object-cover animate-in fade-in duration-1000" 
               />
-              <div className="absolute inset-0 bg-black/20 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center">
-                <button 
-                  onClick={(e) => { e.stopPropagation(); onGenerate(scene.id); }}
-                  className="bg-white/90 hover:bg-white text-black text-[10px] font-black uppercase tracking-widest px-6 py-2.5 rounded-full shadow-xl"
-                >
-                  RE-DRAW
-                </button>
-              </div>
+              {scene.status === 'generating' ? (
+                <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center gap-3">
+                  <div className="w-10 h-[2px] bg-white/30 overflow-hidden rounded-full">
+                    <div className="w-1/2 h-full bg-white animate-[translateX_1.5s_infinite] rounded-full" />
+                  </div>
+                  <span className="text-xs font-bold text-white uppercase tracking-widest">再生成中</span>
+                </div>
+              ) : (
+                <div className="absolute inset-0 bg-black/20 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center">
+                  <button 
+                    onClick={(e) => { e.stopPropagation(); onGenerate(scene.id); }}
+                    className="bg-white/90 hover:bg-white text-black text-[10px] font-black uppercase tracking-widest px-6 py-2.5 rounded-full shadow-xl"
+                  >
+                    RE-DRAW
+                  </button>
+                </div>
+              )}
             </>
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center bg-gray-50/50">
               {scene.status === 'generating' ? (
-                <div className="flex flex-col items-center gap-4">
+                <div className="flex flex-col items-center justify-center gap-4">
                    <div className="w-12 h-[2px] bg-black/5 overflow-hidden rounded-full">
                       <div className="w-1/2 h-full bg-blue-600 animate-[translateX_1.5s_infinite]"></div>
                    </div>
+                   <span className="text-[10px] font-bold uppercase tracking-widest text-black/50">再生成中</span>
                 </div>
               ) : (
                 <button 
