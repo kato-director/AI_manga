@@ -220,7 +220,7 @@ const App: React.FC = () => {
     const char = characters.find(c => c.id === charId);
     if (!char) return;
     try {
-      const prompt = `Full body manga character sheet. traits: ${char.visualPrompt}. outfit: ${char.outfits[0].description}. Style: ${artStyleDescription}.`;
+      const prompt = `Full body manga character sheet portrait of a single person only. Pure white studio background (#FFFFFF). No environment, no props, no objects, no furniture, no text, no logos, no effects, no extra people. Keep the entire body inside frame and centered. traits: ${char.visualPrompt}. outfit: ${char.outfits[0].description}. Style: ${artStyleDescription}.`;
       const imageUrl = await generateImage(prompt, "1:1", styleImages.length > 0 ? styleImages : undefined);
       setCharacters(prev => prev.map(c => c.id === charId ? { ...c, imageUrl: imageUrl || undefined, isGenerating: false } : c));
     } catch (e: any) {
