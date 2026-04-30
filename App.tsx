@@ -4,6 +4,8 @@ import JSZip from 'jszip';
 import CharacterSidebar from './components/CharacterSidebar';
 import SceneItem from './components/SceneItem';
 import EditorDocument from './components/EditorDocument';
+import ApiKeyCookieSettings from './components/ApiKeyCookieSettings';
+import { getResolvedApiKey } from './services/apiKeyCookie';
 import { Character, Scene } from './types';
 import { extractCharacters, extractScenes, generateImage, createScenePrompt, inferArtStyle, refineCharacterPrompt, refineArtStyleDescription } from './services/geminiService';
 
@@ -34,7 +36,10 @@ const App: React.FC = () => {
   const [isGeneratingAll, setIsGeneratingAll] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isStyleInferring, setIsStyleInferring] = useState(false);
-  const [needsApiKey, setNeedsApiKey] = useState(false);
+  const [needsApiKey, setNeedsApiKey] = useState(() =>
+    typeof window === 'undefined' ? true : !getResolvedApiKey()
+  );
+  const [isApiKeyModalOpen, setIsApiKeyModalOpen] = useState(false);
   
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
   const [isEditorViewOpen, setIsEditorViewOpen] = useState(false);
@@ -43,13 +48,20 @@ const App: React.FC = () => {
 
   useEffect(() => {
     const checkKey = async () => {
+      if (getResolvedApiKey()) {
+        setNeedsApiKey(false);
+        return;
+      }
       if (window.aistudio) {
         try {
           const hasKey = await window.aistudio.hasSelectedApiKey();
           setNeedsApiKey(!hasKey);
         } catch (err) {
           console.error("Failed to check API key status", err);
+          setNeedsApiKey(true);
         }
+      } else {
+        setNeedsApiKey(true);
       }
     };
     checkKey();
@@ -74,6 +86,7 @@ const App: React.FC = () => {
     switch (code) {
       case "API_QUOTA_EXCEEDED": message = "APIの利用制限回数に達しました。"; break;
       case "API_KEY_INVALID": message = "APIキーが無効です。"; setNeedsApiKey(true); break;
+      case "NO_API_KEY": message = "APIキーが未設定です。画面上部の「APIキー」から設定してください。"; setNeedsApiKey(true); break;
       case "CONTENT_BLOCKED_BY_SAFETY": message = "安全フィルターによりブロックされました。"; break;
       default: message = `エラー: ${code}`;
     }
@@ -309,9 +322,20 @@ const App: React.FC = () => {
 
   if (needsApiKey) {
     return (
-      <div className="h-screen w-full flex flex-col items-center justify-center bg-[#f5f5f7] space-y-6">
-        <h1 className="text-4xl font-bold">APIキーの選択</h1>
-        <button onClick={handleOpenKeyDialog} className="bg-black text-white px-12 py-5 rounded-full font-bold">APIキーを選択する</button>
+      <div className="h-screen w-full flex flex-col items-center justify-center bg-[#f5f5f7] px-6 py-12">
+        <div className="w-full max-w-lg space-y-8">
+          <div className="text-center space-y-2">
+            <h1 className="text-3xl font-bold tracking-tight">APIキー設定</h1>
+            <p className="text-sm text-black/45">このブラウザ用に保存されます（クッキー・長期保持）</p>
+          </div>
+          <div className="bg-white rounded-[2rem] border border-black/10 shadow-sm p-10">
+            <ApiKeyCookieSettings
+              onDone={() => setNeedsApiKey(false)}
+              showAistudio={!!window.aistudio}
+              onOpenAistudio={handleOpenKeyDialog}
+            />
+          </div>
+        </div>
       </div>
     );
   }
@@ -332,6 +356,13 @@ const App: React.FC = () => {
             <h1 className="text-sm font-bold uppercase tracking-[0.5em] text-black/80">MANGA FLOW AI</h1>
           </div>
           <div className="flex items-center gap-3">
+             <button
+               type="button"
+               onClick={() => setIsApiKeyModalOpen(true)}
+               className="bg-white border border-black/10 text-black/70 hover:text-black px-5 py-2 rounded-full text-[10px] font-bold shadow-sm transition-all"
+             >
+               APIキー
+             </button>
              <div className="relative bg-white border border-black/10 hover:bg-gray-50 rounded-full px-4 py-2 text-[10px] font-bold transition-all flex items-center gap-2 cursor-pointer shadow-sm">
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
                 PROJECT読込
@@ -443,6 +474,40 @@ const App: React.FC = () => {
           </div>
         </div>
       </main>
+      {isApiKeyModalOpen && (
+        <div
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/40 p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="api-key-modal-title"
+          onClick={() => setIsApiKeyModalOpen(false)}
+        >
+          <div
+            className="bg-white rounded-[2rem] border border-black/10 shadow-2xl p-10 max-w-md w-full"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-between items-start mb-6">
+              <h2 id="api-key-modal-title" className="text-lg font-bold">
+                APIキー（クッキー保存）
+              </h2>
+              <button
+                type="button"
+                onClick={() => setIsApiKeyModalOpen(false)}
+                className="text-2xl leading-none text-black/30 hover:text-black px-1"
+                aria-label="閉じる"
+              >
+                ×
+              </button>
+            </div>
+            <ApiKeyCookieSettings
+              compact
+              onDone={() => setIsApiKeyModalOpen(false)}
+              showAistudio={!!window.aistudio}
+              onOpenAistudio={handleOpenKeyDialog}
+            />
+          </div>
+        </div>
+      )}
       {previewImageUrl && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 p-12" onClick={() => setPreviewImageUrl(null)}><div className="relative max-w-full max-h-full"><img src={previewImageUrl} className="w-full h-full object-contain rounded-lg shadow-2xl" /><button className="absolute -top-12 right-0 text-white text-4xl" onClick={() => setPreviewImageUrl(null)}>&times;</button></div></div>}
       {isEditorViewOpen && <EditorDocument scenes={scenes} characters={characters} onClose={() => setIsEditorViewOpen(false)} />}
     </div>

@@ -1,6 +1,13 @@
 
 import { GoogleGenAI, Type, GenerateContentResponse } from "@google/genai";
 import { Character, Scene, Outfit } from "../types";
+import { getResolvedApiKey } from "./apiKeyCookie";
+
+function requireApiKey(): string {
+  const k = getResolvedApiKey();
+  if (!k) throw new Error("NO_API_KEY");
+  return k;
+}
 
 /**
  * AIが返したMarkdown形式のJSONブロックをパース可能な文字列に掃除する
@@ -25,6 +32,7 @@ const cleanJsonString = (jsonStr: string): string => {
 };
 
 const handleApiError = (error: any, context: string): never => {
+  if (error instanceof Error && error.message === "NO_API_KEY") throw error;
   console.error(`[Error Context: ${context}]`, error);
   const msg = error.message || String(error);
   
@@ -92,7 +100,7 @@ export const extractCharacters = async (
   try {
     if (!script || script.trim().length === 0) throw new Error("台本が入力されていません。");
     
-    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+    const ai = new GoogleGenAI({ apiKey: requireApiKey() });
     const charNames = existingCharacters.map(c => c.name).join(", ");
     
     const charResponse = await ai.models.generateContent({
@@ -167,7 +175,7 @@ export const extractScenes = async (
   const chunks = splitScriptIntoChunks(script, 3000);
   if (chunks.length === 0) throw new Error("台本を解析可能な単位に分割できませんでした。");
 
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  const ai = new GoogleGenAI({ apiKey: requireApiKey() });
   let allScenes: Scene[] = [];
   
   const charContext = characters.map(c => ({
@@ -262,7 +270,7 @@ export const extractScenes = async (
 
 export const refineCharacterPrompt = async (currentPrompt: string, refinementRequest: string): Promise<string> => {
   try {
-    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+    const ai = new GoogleGenAI({ apiKey: requireApiKey() });
     const response = await ai.models.generateContent({
       model: "gemini-3.1-pro-preview",
       contents: `Update character prompt. Current: ${currentPrompt}. Request: ${refinementRequest}. Output ONLY updated description in English.`,
@@ -275,7 +283,7 @@ export const refineCharacterPrompt = async (currentPrompt: string, refinementReq
 
 export const refineArtStyleDescription = async (currentStyle: string, refinementRequest: string): Promise<string> => {
   try {
-    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+    const ai = new GoogleGenAI({ apiKey: requireApiKey() });
     const response = await ai.models.generateContent({
       model: "gemini-3.1-pro-preview",
       contents: `Refine art style. Current: ${currentStyle}. Request: ${refinementRequest}. Output ONLY updated English style prompt.`,
@@ -288,7 +296,7 @@ export const refineArtStyleDescription = async (currentStyle: string, refinement
 
 export const inferArtStyle = async (base64Images: string[]): Promise<string> => {
   try {
-    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+    const ai = new GoogleGenAI({ apiKey: requireApiKey() });
     const parts: any[] = base64Images.map(img => ({
       inlineData: { data: img.split(',')[1], mimeType: img.split(';')[0].split(':')[1] }
     }));
@@ -309,7 +317,7 @@ export const generateImage = async (
   references?: string[]
 ): Promise<string | null> => {
   try {
-    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+    const ai = new GoogleGenAI({ apiKey: requireApiKey() });
     const parts: any[] = [];
     if (references && references.length > 0) {
       references.slice(0, 5).forEach(ref => {
@@ -344,7 +352,7 @@ export const createScenePrompt = async (
   artStyle: string
 ): Promise<string> => {
   try {
-    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+    const ai = new GoogleGenAI({ apiKey: requireApiKey() });
     const charDetails = characters
       .filter(c => scene.charactersInScene.includes(c.name))
       .map(c => {
